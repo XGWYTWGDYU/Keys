@@ -1,6 +1,4 @@
 .DS_Store
 Keys.xcodeproj/
 app/Support/
-core/target/
-build/
-dist/
+/build

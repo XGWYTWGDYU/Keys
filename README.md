@@ -30,6 +30,8 @@ scripts/device.sh <团队 ID>   # iPhone / iPad 真机
 scripts/package.sh            # 打包 dmg 和 ipa
 ```
 
+所有编译产物都在 `build/`，安装包在 `build/dist/`。
+
 真机签名前，把代码里的 `app.jorh5c95ec` 全部换成自己的标识。
 
 ## 许可

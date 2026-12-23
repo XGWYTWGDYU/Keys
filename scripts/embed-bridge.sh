@@ -4,10 +4,10 @@ set -eu
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"; export SDKROOT
 cd "$SRCROOT/core"
-cargo build --release --target aarch64-apple-darwin -p keys-bridge
+cargo build --target-dir ../build/core --release --target aarch64-apple-darwin -p keys-bridge
 D="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
 mkdir -p "$D"
-cp target/aarch64-apple-darwin/release/keys-bridge "$D/"
+cp ../build/core/aarch64-apple-darwin/release/keys-bridge "$D/"
 # 它只连本机套接字，不需要任何权限声明
 [ -z "${EXPANDED_CODE_SIGN_IDENTITY:-}" ] || codesign --force --options runtime -s "$EXPANDED_CODE_SIGN_IDENTITY" "$D/keys-bridge"
 

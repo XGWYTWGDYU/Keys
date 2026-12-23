@@ -12,7 +12,7 @@ esac
 unset SDKROOT
 [ "$PLATFORM_NAME" != macosx ] || { SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"; export SDKROOT; }
 cd "$SRCROOT/core"
-cargo build --release --target "$T" -p keys-core --lib
-OUT="$SRCROOT/core/target/apple/$PLATFORM_NAME"
+cargo build --target-dir ../build/core --release --target "$T" -p keys-core --lib
+OUT="$SRCROOT/build/core/apple/$PLATFORM_NAME"
 mkdir -p "$OUT"
-cmp -s "target/$T/release/libkeys_core.a" "$OUT/libkeys_core.a" || cp "target/$T/release/libkeys_core.a" "$OUT/"
+cmp -s "../build/core/$T/release/libkeys_core.a" "$OUT/libkeys_core.a" || cp "../build/core/$T/release/libkeys_core.a" "$OUT/"

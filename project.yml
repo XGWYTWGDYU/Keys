@@ -4,6 +4,7 @@ options:
   deploymentTarget: { iOS: "26.0", macOS: "26.0" } # 安全隔区的 ML-KEM 从 26 起才有
   createIntermediateGroups: true
   generateEmptyDirectories: false
+  postGenCommand: scripts/xcode-build-dir.sh
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -14,7 +15,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     SWIFT_INCLUDE_PATHS: $(SRCROOT)/core/include
-    LIBRARY_SEARCH_PATHS: $(SRCROOT)/core/target/apple/$(PLATFORM_NAME)
+    LIBRARY_SEARCH_PATHS: $(SRCROOT)/build/core/apple/$(PLATFORM_NAME)
     OTHER_LDFLAGS: -lkeys_core
     ARCHS: arm64
     ENABLE_DEBUG_DYLIB: NO

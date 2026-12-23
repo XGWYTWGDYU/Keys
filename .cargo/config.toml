@@ -1,3 +1,6 @@
+[build]
+target-dir = "build/core"
+
 # Apple 芯片上用硬件 AES / GHASH 指令
 [target.'cfg(target_arch = "aarch64")']
 rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
