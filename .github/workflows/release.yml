@@ -1,0 +1,63 @@
+name: 发布
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: 核对版本号
+        if: github.ref_type == 'tag'
+        run: |
+          grep -qF "MARKETING_VERSION: \"${GITHUB_REF_NAME#v}\"" project.yml
+      - name: 测试
+        run: cargo test --manifest-path core/Cargo.toml -p keys-core
+
+  package:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        platform: [mac, ios]
+    steps:
+      - uses: actions/checkout@v7
+      - name: 准备工具
+        run: |
+          brew install xcodegen
+          rustup target add aarch64-apple-ios aarch64-apple-darwin
+      - name: 打包
+        run: scripts/package.sh ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Keys-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+      - name: 发布到 Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          sha256sum Keys-* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" * --verify-tag --title "Keys ${GITHUB_REF_NAME#v}" \
+            --notes "Mac 版仅支持 Apple 芯片，未经公证，首次打开需在「系统设置 → 隐私与安全性」中放行。iOS 的 ipa 未签名，需自行签名后安装。"

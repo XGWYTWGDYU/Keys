@@ -1,0 +1,4 @@
+module KeysFFI {
+    header "keys.h"
+    export *
+}

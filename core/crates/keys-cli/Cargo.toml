@@ -1,0 +1,13 @@
+[package]
+name = "keys-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "keys"
+path = "src/main.rs"
+
+[dependencies]
+keys-core = { path = "../keys-core" }
+serde_json = "1"
+rpassword = "7"
