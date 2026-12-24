@@ -70,7 +70,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: zh-Hans
-        CFBundleURLTypes: [{ CFBundleURLName: app.jorh5c95ec, CFBundleURLSchemes: [keys] }]
+        CFBundleURLTypes:
+          - { CFBundleURLName: app.jorh5c95ec, CFBundleURLSchemes: [keys] }
+          # 登记后才会出现在系统设置的「设置验证码」列表里
+          - { CFBundleURLName: otpauth, CFBundleURLSchemes: [otpauth] }
         NSUserActivityTypes: [ASCredentialExchangeActivityType, ASCredentialExchangeActivity]
         NSBonjourServices: [_keys-sync._tcp]
         NSLocalNetworkUsageDescription: 寻找同一网络里的其他设备并同步，或把备份存到你的服务器。
@@ -134,7 +137,7 @@ targets:
       path: app/Support/AutoFill.entitlements
       properties: *ent
 
-  # macOS：与 iOS 共用同一份界面，另加菜单栏、SSH agent 和浏览器桥
+  # macOS：与 iOS 共用同一份界面，另加 SSH agent 和浏览器桥
   KeysMac:
     templates: [App]
     platform: macOS

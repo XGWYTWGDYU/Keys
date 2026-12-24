@@ -79,6 +79,8 @@ struct EditView: View {
             guard !ready else { return }
             ready = true
             tags = item.tags.joined(separator: " ")
+            // 浏览器或系统存下的、导入的条目可能没有这一栏；直接摆出来，不用去「添加字段」里找
+            if ["login", "password"].contains(item.kind), !item.fields.contains(where: { $0.kind == "otp" }) { item.fields.append(.init(id: "otp", label: "验证码", kind: "otp")) }
             if !isNew { site = item.urls.first }
             if let r = restored { files = r.files.map { ($0.name, $0.mime, $0.data) } } else { original = item }
         }
@@ -118,11 +120,9 @@ struct EditView: View {
 
     /// otpauth:// 链接里带着网站和账户
     private func nameFromOtp() {
-        guard item.kind == "otp", let o = item.fields.first(where: { $0.kind == "otp" })?.value, let c = URLComponents(string: o.trimmingCharacters(in: .whitespacesAndNewlines)), c.scheme?.lowercased() == "otpauth" else { return }
-        let label = c.path.drop { $0 == "/" }.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-        let issuer = c.queryItems?.first { $0.name.lowercased() == "issuer" }?.value ?? (label.count > 1 ? label[0] : "")
-        if item.title.isEmpty { item.title = issuer }
-        if item.value("username").isEmpty, let a = label.last, a != issuer, let i = item.fields.firstIndex(where: { $0.id == "username" }) { item.fields[i].value = a }
+        guard item.kind == "otp", let o = item.fields.first(where: { $0.kind == "otp" })?.value, let l = OtpLink(o) else { return }
+        if item.title.isEmpty { item.title = l.issuer }
+        if item.value("username").isEmpty, !l.account.isEmpty, let i = item.fields.firstIndex(where: { $0.id == "username" }) { item.fields[i].value = l.account }
     }
     private func save() {
         nameFromOtp()
@@ -133,10 +133,9 @@ struct EditView: View {
         item.tags = tagList
         item.fields.removeAll { !isStandard($0) && $0.value.isEmpty }
         Task {
-            if item.kind == "otp" {
-                guard let o = item.fields.first(where: { $0.kind == "otp" && !$0.value.isEmpty }) else { return app.show("请填入验证码密钥，或扫描二维码", bad: true) }
-                do { let _: Totp = try await app.core.call("totp", ["secret": o.value]) } catch { return app.fail(error) }
-            }
+            let codes = item.fields.filter { $0.kind == "otp" && !$0.value.isEmpty }
+            if item.kind == "otp", codes.isEmpty { return app.show("请填入验证码密钥，或扫描二维码", bad: true) }
+            for o in codes { do { let _: Totp = try await app.core.call("totp", ["secret": o.value]) } catch { return app.fail(error) } }
             guard let id = await app.save(item) else { return }
             for f in files { _ = await app.act("attach", ["id": id, "name": f.name, "mime": f.mime, "data": f.data.base64EncodedString()]) }
             done(id)

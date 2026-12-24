@@ -24,9 +24,8 @@ struct KeysApp: App {
                     #endif
                 }
             #if os(macOS)
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in app.leave() }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await app.back() } }
                 .frame(minWidth: 860, minHeight: ht(560))
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"]) // 打开链接时用现有窗口，不另开一个
                 .environmentObject(mac)
                 .sheet(item: $mac.prompt) { MacPrompt(prompt: $0).environmentObject(mac) }
             #endif
@@ -36,12 +35,6 @@ struct KeysApp: App {
         .commands {
             CommandGroup(after: .appSettings) { Button("锁定") { app.lock(byHand: true) }.keyboardShortcut("l", modifiers: [.command, .shift]) }
         }
-        #endif
-        #if os(macOS)
-        MenuBarExtra("Keys", systemImage: "key.fill") {
-            QuickAccess().environmentObject(app).frame(width: 340, height: 440)
-        }
-        .menuBarExtraStyle(.window)
         #endif
     }
 }
@@ -66,6 +59,8 @@ struct RootView: View {
                     .sheet(item: $app.resume) { d in
                         NavigationStack { EditView(item: d.item, isNew: d.isNew, restored: d) { _ in app.resume = nil } }.macSheet(520, 520, close: false)
                     }
+                    // 有没写完的草稿时先让它显示，关掉后再处理链接
+                    .sheet(item: Binding(get: { app.resume == nil && !app.offerBiometrics ? app.otpLink : nil }, set: { if $0 == nil { app.otpLink = nil } })) { OtpIntake(link: $0).macSheet(460, 560, close: false) }
                     .task(id: pendingImport?.count) { takeImport() }
             }
         }
@@ -76,7 +71,7 @@ struct RootView: View {
         #else
         .overlay(alignment: .top) { ToastView() }
         #endif
-        .onOpenURL { link = $0 }
+        .onOpenURL { u in if u.scheme?.lowercased() == "otpauth" { Task { await app.receive(otp: u) } } else { link = u } }
         .onContinueUserActivity(ASCredentialExchangeActivity, perform: receive)
     }
     @ViewBuilder private var main: some View {

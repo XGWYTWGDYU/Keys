@@ -19,5 +19,12 @@ enum IdentityIndex {
         }
         try? await store.replaceCredentialIdentities(out)
     }
+    /// 扩展用：一交差进程就会被挂起，所以交差前先让系统记下；系统偶尔不回调，最多等这么久
+    static func update(within limit: Duration) async {
+        let (done, tell) = AsyncStream.makeStream(of: Void.self)
+        Task { await update(); tell.yield() }
+        Task { try? await Task.sleep(for: limit); tell.yield() }
+        for await _ in done { break }
+    }
     static func clear() async { try? await ASCredentialIdentityStore.shared.removeAllCredentialIdentities() }
 }

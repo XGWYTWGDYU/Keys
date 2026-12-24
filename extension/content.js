@@ -161,6 +161,7 @@
 
   const badge = new Layer(), menu = new Layer(), bar = new Layer()
   let field = null, view = null, turn = 0
+  let waiting = null // 网页在等的「条件式」通行密钥请求，选项放进输入框的菜单
   menu.onescape = () => { close(); field?.focus() }
 
   function place() {
@@ -205,13 +206,26 @@
     if (mine !== turn || field !== at) return
     const otp = kind(at) === 'otp'
     list = list.filter(i => otp ? i.otp : i.kind !== 'otp')
-    if (!list.length && auto) { view = null; return }
-    body(...(list.length ? list.map(i => h('button', { type: 'button', class: 'row', onclick: () => use(i, at) }, tile(i.title), h('span', { class: 't' }, h('b', {}, i.title), h('small', {}, otp ? '填入验证码' : i.subtitle || '没有用户名')))) : [h('div', { class: 'sub' }, '没有这个网站的登录')]),
+    let keys = []
+    if (waiting && !otp) try { keys = await send('passkey_list', { rp_id: waiting.q.rp_id, allowed: waiting.q.allowed }) } catch { /* 网站的请求不合规，只给密码 */ }
+    if (mine !== turn || field !== at) return
+    if (!list.length && !keys.length && auto) { view = null; return }
+    body(...keys.map(k => h('button', { type: 'button', class: 'row', onclick: () => usePasskey(k, at) }, tile(waiting?.q.rp_id || ''), h('span', { class: 't' }, h('b', {}, k.user_display || k.user_name || '通行密钥'), h('small', {}, ['通行密钥', k.user_name].filter(Boolean).join(' · '))))),
+      ...(list.length || keys.length ? list.map(i => h('button', { type: 'button', class: 'row', onclick: () => use(i, at) }, tile(i.title), h('span', { class: 't' }, h('b', {}, i.title), h('small', {}, otp ? '填入验证码' : i.subtitle || '没有用户名')))) : [h('div', { class: 'sub' }, '没有这个网站的登录')]),
       foot(!otp && at.type === 'password' && link('dice', '生成密码', openGen), link('key', '打开 Keys', () => { close(); send('popup').catch(() => {}) })))
   }
   async function use(i, at) {
     close()
     try { fillLogin(await send('fill', { item: i.id }), at) } catch (e) { field = at; body(h('div', { class: 'sub' }, e.msg)) }
+  }
+  async function usePasskey(k, at) {
+    const w = waiting
+    close()
+    if (!w) return
+    try {
+      const ok = await send('passkey_get', { rp_id: w.q.rp_id, credential_id: k.credential_id, challenge: w.q.challenge })
+      if (waiting === w) { waiting = null; window.postMessage({ keys: 'answer', id: w.id, ok }, w.to) }
+    } catch (e) { if (e.code !== 'denied') { field = at; body(h('div', { class: 'sub' }, e.msg)) } }
   }
   /// 请主程序解锁，然后等它
   async function unlock(then) {
@@ -301,9 +315,12 @@
   // MARK: 通行密钥。webauthn.js 在网页环境里拦截调用，这里决定是否接手并征求用户意见
   addEventListener('message', async e => {
     const m = e.data
-    if (e.source !== window || m?.keys !== 'ask' || typeof m.id !== 'string') return
+    if (e.source !== window || typeof m?.id !== 'string') return
+    if (m.keys === 'drop' && waiting?.id === m.id) waiting = null
+    if (m.keys !== 'ask') return
     const to = location.origin === 'null' ? '*' : location.origin
     window.postMessage({ keys: 'ack', id: m.id }, to)
+    if (m.op === 'offer') { if (top) waiting = { id: m.id, q: m.q, to }; return }
     let r
     try { r = await passkey(m) } catch (x) { r = x?.code === 'denied' || x?.code === 'excluded' ? { error: x.code } : { native: true } }
     window.postMessage({ keys: 'answer', id: m.id, ...r }, to)

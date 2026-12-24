@@ -27,9 +27,10 @@ final class AppState: ObservableObject {
     var editing: (() -> Draft?)?
     /// 解锁后接着写
     @Published var resume: Draft?
+    /// 系统转来的验证码链接，解锁后处理
+    @Published var otpLink: OtpLink?
     /// Mac：正在把扩展拖进浏览器之类的步骤，离开窗口是操作的一部分
     var holdUntil: Date?
-    var inMenuBar = false
 
     private var toastTask: Task<Void, Never>?
 
@@ -156,7 +157,6 @@ final class AppState: ObservableObject {
         guard !asking else { return }
         guard unlocked else { askOnReturn = true; return }
         #if os(macOS)
-        guard !inMenuBar else { return }
         if let until = [holdUntil, sync.offer?.expires.date].compactMap({ $0 }).max(), until > .now {
             Task { try? await Task.sleep(until: .now + .seconds(until.timeIntervalSinceNow + 1)); if !NSApp.isActive { leave() } }
             return
@@ -276,6 +276,12 @@ final class AppState: ObservableObject {
         Platform.copy(s, seconds: clipSeconds)
         Platform.haptic()
         show(clipSeconds > 0 ? "\(what)，\(clipSeconds) 秒后清除" : what)
+    }
+    func receive(otp u: URL) async {
+        guard let l = OtpLink(u.absoluteString) else { return }
+        do { let _: Totp = try await core.call("totp", ["secret": l.url]) } catch { return fail(error) }
+        otpLink = l
+        if !unlocked { show(status.state == "empty" ? "新建保险库后添加验证码" : "解锁后添加验证码") }
     }
     func copyMain(_ s: Summary) async {
         guard let i = await item(s.id)?.item else { return }

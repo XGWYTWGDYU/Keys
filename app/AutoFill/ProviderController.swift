@@ -220,7 +220,7 @@ final class ProviderModel: ObservableObject {
                 if ex.contains(where: { mine.contains($0.credentialID.b64url) }) { controller?.fail(.matchedExcludedCredential); return }
             }
             let c: Created = try await core.call("passkey_create", ["rp_id": id.relyingPartyIdentifier, "rp_name": id.relyingPartyIdentifier, "user_handle": id.userHandle.b64url, "user_name": id.userName, "user_display": id.userName, "algs": r.supportedAlgorithms.map(\.rawValue)])
-            Task { await IdentityIndex.update() } // 扩展里系统可能永远不回调，不能等它；主程序下次打开时会补上
+            await IdentityIndex.update(within: .seconds(2))
             await ctx?.completeRegistrationRequest(using: ASPasskeyRegistrationCredential(relyingParty: id.relyingPartyIdentifier, clientDataHash: r.clientDataHash, credentialID: Data(b64url: c.credential_id)!, attestationObject: Data(b64url: c.attestation_object)!))
         }
     }
@@ -245,7 +245,7 @@ final class ProviderModel: ObservableObject {
                 }
             }
             let _: String = try await core.call("save", ["item": item.json])
-            Task { await IdentityIndex.update() } // 扩展里系统可能永远不回调，不能等它；主程序下次打开时会补上
+            await IdentityIndex.update(within: .seconds(2))
             #if os(iOS)
             if #available(iOS 26.2, *) { await ctx?.completeSavePasswordRequest() }
             #endif

@@ -8,6 +8,8 @@ final class MacLaunch: NSObject, NSApplicationDelegate {
         MacServices.shared.start(.shared)
         Task { await AppState.shared.boot() }
     }
+    /// 关掉窗口后继续在后台运行，浏览器扩展和 SSH 才不会断
+    func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
 }
 
 /// 只在 macOS 上有的能力：浏览器桥、SSH agent，以及它们需要的确认。
@@ -44,6 +46,10 @@ final class MacServices: ObservableObject {
                 try await app.core.run("serve_agent", ["path": Self.agentPath])
             } catch { app.fail(error) }
         }
+        // 不挂在窗口上：窗口关了，切走也要锁
+        let n = NotificationCenter.default
+        n.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { app.leave() } }
+        n.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in Task { @MainActor in await app.back() } }
         let c = NSWorkspace.shared.notificationCenter
         for n in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
             c.addObserver(forName: n, object: nil, queue: .main) { _ in Task { @MainActor in app.lock() } }

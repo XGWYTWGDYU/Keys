@@ -43,7 +43,9 @@ struct DetailView: View {
         #else
         .toolbar { if let item { ToolbarItemGroup(placement: .primaryAction) { actions(item) } } }
         #endif
-        .task(id: app.revision) { await load() }
+        // 看着一条时新建另一条，系统会沿用这一页，不能留下上一条的内容
+        .onChange(of: id) { item = nil; conflict = false; shown = []; large = nil; mails = [] }
+        .task(id: "\(id) \(app.revision)") { await load() }
         .sheet(isPresented: $editing) { if let item { NavigationStack { EditView(item: item, isNew: false) { _ in editing = false } }.macSheet(520, 520, close: false) } }
         .sheet(isPresented: $history) { HistoryView(id: id).macSheet(480, 520, close: false) }
         .sheet(isPresented: $combining) { if let item { CombineSheet(item: item).macSheet(440, 520, close: false) } }
@@ -71,7 +73,9 @@ struct DetailView: View {
     private func leave() { if let close, !pushed { close() } else { dismiss() } }
 
     private func load() async {
-        guard let l = await app.item(id) else { item = nil; return }
+        let l = await app.item(id)
+        if Task.isCancelled { return }
+        guard let l else { item = nil; return }
         item = l.item; conflict = l.conflict
         mails = (try? await app.core.call("registered_in", ["id": id])) ?? []
     }
