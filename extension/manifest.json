@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Keys",
   "version": "1.0",
-  "version_name": "1.0.0",
+  "version_name": "1.0.1",
   "description": "填充密码、验证码和通行密钥，随时生成强密码。需要在 Mac 上运行 Keys。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmggvGO1kpcmftzPfYCbWwZIQTXnhrk0dp1Kh3nqilnEy7dyOVzZVDSODW7LYb3ZU/2jih2L0JjOOdr+Lx4klThr51r4TihUzlbzTLWuazXM4GM2E6gVaJ6e2XDaQMBFLK/L7pwM5iysN+T7GFS+JQQrBFxPmvwChcoyu6Lg6RRG1xRja4et1W/LcHFizjRsJ313zSQgnBTgYicDTI5TS1OqL05yPJnaeOhJla1ZlSwbpmwtMQ/98RN1MbMlKDmA2jFNH0inXr8yua2TldQMGPwkCZRcNfxh/PseW+/Ts4nWJAWycK1ITXOfmY6qxkdJUtKDC/Q33igDW0588mgcY4wIDAQAB",
   "minimum_chrome_version": "120",
